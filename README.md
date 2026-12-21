@@ -78,9 +78,22 @@ returned 200, a message ID exists in a delivery log. Pick the side effect that *
 
 ## Design choices
 
-**Read-only by default.** Every agent starts with `Bash,Read,Glob,Grep` and `Edit,Write,NotebookEdit`
-disallowed. An agent that needs to write must say so in its own `config.env`, so the blast
-radius of each agent is a deliberate, reviewable decision rather than an inherited default.
+**No file-edit tools by default, but not a sandbox.** Every agent starts with `Edit,Write,NotebookEdit`
+disallowed; an agent that needs them must say so in its own `config.env`. **Bash stays available, and
+Bash can write files, delete them and reach the network**, so the default is not read-only.
+
+The runner uses `--permission-mode bypassPermissions` because nobody is there to answer a prompt. In
+that mode Claude Code ignores allow rules: `ALLOWED_TOOLS` records intent but does not limit anything,
+and **`DISALLOWED_TOOLS` is the setting that actually blocks a tool**. For an agent that should only
+read, add Bash to it:
+
+```bash
+# config.env: no shell, no file edits
+DISALLOWED_TOOLS="Bash,Edit,Write,NotebookEdit"
+```
+
+Other tools you have configured, such as MCP servers, stay reachable unless you disallow them too. For
+real isolation, run the agent as a separate user or in a container.
 
 **Subscription login over metered key.** If a secrets file exports `ANTHROPIC_API_KEY` and
 that key runs out of credit, every agent dies with a quiet "credit balance is too low" and
@@ -102,7 +115,7 @@ exit. Point it at whatever you already use — a Slack webhook wrapper, `ntfy`, 
 **structurally incapable** of editing, running shell, or executing anything — not because
 the prompt asks nicely, but because the tools aren't there.
 
-That is the same principle as the runner's read-only default, applied one level down:
+That is stricter than the runner's own default, which leaves Bash on. The principle:
 **permissions are the safety control; the prompt is just guidance.** Drop it in
 `~/.claude/agents/` to use it.
 

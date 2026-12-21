@@ -8,8 +8,8 @@
 #   $AGENTS_DIR/<agent-name>/prompt.md     the task (required)
 #   $AGENTS_DIR/<agent-name>/config.env    per-agent overrides (optional), any of:
 #       MODEL=sonnet                        default: sonnet
-#       ALLOWED_TOOLS="Bash,Read,Glob,Grep" default: read-only set
-#       DISALLOWED_TOOLS="Edit,Write,NotebookEdit"
+#       ALLOWED_TOOLS="Bash,Read,Glob,Grep" records intent; not a limit in bypassPermissions mode
+#       DISALLOWED_TOOLS="Edit,Write,NotebookEdit"  what is actually blocked (add Bash for no shell)
 #       TIMEOUT_SECONDS=900                 default: 900
 #       EXTRA_CLAUDE_ARGS=""                passthrough to `claude -p`
 #       VERIFY_CMD='...'                    shell that exits 0 only if the agent's
@@ -44,8 +44,8 @@ mkdir -p "$LOG_DIR"
 
 [ -f "$PROMPT" ] || { echo "missing prompt: $PROMPT" >&2; exit 2; }
 
-# Defaults — a read-only tool set. An agent that needs to write must say so in its
-# config.env, so the blast radius of every agent is a deliberate, reviewable choice.
+# Defaults: no file-edit tools, but Bash is available, so this is NOT read-only and not a
+# sandbox. DISALLOWED_TOOLS is the setting that blocks; override it per agent in config.env.
 MODEL="sonnet"
 ALLOWED_TOOLS="Bash,Read,Glob,Grep"
 DISALLOWED_TOOLS="Edit,Write,NotebookEdit"
